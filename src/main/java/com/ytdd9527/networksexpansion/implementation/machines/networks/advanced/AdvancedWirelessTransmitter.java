@@ -147,7 +147,8 @@ public class AdvancedWirelessTransmitter extends AdvancedDirectional implements 
                                 BlockMenu menu = StorageCacheUtils.getMenu(location);
                                 if (menu != null) menu.open(player);
                             } catch (NumberFormatException e) {
-                                player.sendMessage(e.getMessage());
+                                player.sendMessage(String.format(
+                                    Lang.getString("messages.guide.invalid-amount-input"), getMaxLimit()));
                             }
                         });
                         return false;

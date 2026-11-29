@@ -3,6 +3,7 @@ package com.balugaq.netex.api.keybind;
 import com.balugaq.netex.api.enums.AmountHandleStrategy;
 import com.balugaq.netex.api.interfaces.BaseGrid;
 import com.balugaq.netex.api.visual.Screen;
+import com.balugaq.netex.utils.Lang;
 import io.github.sefiraat.networks.NetworkStorage;
 import io.github.sefiraat.networks.network.GridItemRequest;
 import io.github.sefiraat.networks.network.NodeDefinition;
@@ -83,6 +84,9 @@ public interface Keybind extends Keyed, Comparable<Keybind> {
                     gridCache.addPullItemHistory(clone);
                 }
                 grid.updateDisplay(Screen.of(menu));
+                if (strategy == AmountHandleStrategy.ASK) {
+                    player.sendMessage(Lang.getString("messages.completed-operation.grid.took_item_success"));
+                }
             });
 
             return ActionResult.of(MultiActionHandle.BREAK, false);
