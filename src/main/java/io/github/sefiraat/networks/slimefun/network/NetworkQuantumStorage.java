@@ -461,8 +461,8 @@ public class NetworkQuantumStorage extends SpecialSlimefunItem implements Distin
                                 if (s.isBlank()) {
                                     return;
                                 }
-                                long newMax = Math.max(1, Math.min(Calculator.calculate(s).longValue(), maxAmount));
-                                if (newMax > MAX_AMOUNT) {
+                                long newMax = Calculator.calculate(s).longValue();
+                                if (newMax < 1 || newMax > maxAmount || newMax > MAX_AMOUNT) {
                                     p.sendMessage(Lang.getString(
                                         "messages.unsupported-operation.quantum_storage.invalid_custom_max_amount_new"));
                                     return;
@@ -471,7 +471,6 @@ public class NetworkQuantumStorage extends SpecialSlimefunItem implements Distin
                             } catch (NumberFormatException e) {
                                 p.sendMessage(Lang.getString(
                                     "messages.unsupported-operation.quantum_storage.invalid_custom_max_amount_new"));
-                                p.sendMessage(e.getMessage());
                             }
                         });
                     } else {

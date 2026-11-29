@@ -387,7 +387,8 @@ public abstract class AdvancedDirectional extends NetworkDirectional {
                                 updateShowIcon(location);
                                 menu.open(player);
                             } catch (NumberFormatException e) {
-                                player.sendMessage(e.getMessage());
+                                player.sendMessage(String.format(
+                                    Lang.getString("messages.guide.invalid-amount-input"), getMaxLimit()));
                             }
                         });
                         return false;

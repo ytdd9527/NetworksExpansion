@@ -340,6 +340,7 @@ messages:
       config_saved: "&a加载成功"
       pasted_config: "&a设置成功!"
     grid:
+      took_item_success: "<success>取出成功"
       filter_set: "<success>已启用过滤器"
       sort_orders:
         alphabetical: "按字母顺序排序"

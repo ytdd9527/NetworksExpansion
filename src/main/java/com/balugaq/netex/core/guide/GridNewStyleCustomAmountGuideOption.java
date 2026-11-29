@@ -90,8 +90,7 @@ public class GridNewStyleCustomAmountGuideOption implements SlimefunGuideOption<
                 }
             } catch (NumberFormatException e) {
                 p.sendMessage(String.format(
-                        Lang.getString("messages.guide.invalid-amount-input"), GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT)
-                    + e.getMessage());
+                        Lang.getString("messages.guide.invalid-amount-input"), GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT));
             }
         });
     }
