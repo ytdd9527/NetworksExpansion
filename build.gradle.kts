@@ -19,6 +19,7 @@ repositories {
     maven("https://jitpack.io")
     maven("https://nexus.neetgames.com/repository/maven-public")
     maven("https://repo.bg-software.com/repository/api/")
+    maven("https://repo.tcoded.com/releases")
     maven("https://repo.rosewooddev.io/repository/public/")
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
     maven("https://s01.oss.sonatype.org/content/repositories/snapshots/")
@@ -28,7 +29,6 @@ repositories {
     maven("https://maven.enginehub.org/repo/")
     maven("https://repo.alessiodp.com/releases")
     maven("https://repo.jeff-media.com/public")
-    maven("https://repo.tcoded.com/releases/")
 }
 
 dependencies {
