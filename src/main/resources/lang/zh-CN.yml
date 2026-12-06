@@ -14,7 +14,7 @@ messages:
       display-name-value: "&b量子存储HUD显示方式: &4数值显示"
       click-tip-to-percent: "&7⇨ &e点击使用量子存储HUD显示方式为 百分比显示"
       click-tip-to-value: "&7⇨ &e点击使用量子存储HUD显示方式为 数值显示"
-    invalid-amount-input: "&e请输入 1 ~ %s 之间的正整数"
+    invalid-amount-input: "&c请输入 1 ~ %s 之间的正整数"
     amount-input-prompt: "&e输入取出数量"
     quantity-input-prompt: "&e输入数量"
   keybind:

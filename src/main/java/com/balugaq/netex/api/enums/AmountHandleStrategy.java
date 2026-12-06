@@ -25,8 +25,8 @@ public enum AmountHandleStrategy {
     CUSTOM((player, itemStack) -> GridNewStyleCustomAmountGuideOption.get(player)),
     ASK((location, player, itemStack, consumer) -> {
         player.closeInventory(InventoryCloseEvent.Reason.PLUGIN);
+        player.sendMessage(Lang.getString("messages.guide.amount-input-prompt"));
         ChatUtils.awaitInput(player, input -> {
-            player.sendMessage(Lang.getString("messages.guide.amount-input-prompt"));
             try {
                 int value = Calculator.calculate(input).intValue();
                 if (value <= 0 || value >= GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT) {
