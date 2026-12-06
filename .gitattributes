@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+# Windows 专属二进制
+*.png binary
+*.ico binary
+*.icns binary
+*.exe binary
+*.dll binary
+
+# 换行敏感的脚本类型已由上面 * 规则统一为 LF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Trellis: append-only developer journals should merge cleanly across
+# parallel sessions/worktrees — each session only appends a new block, so
+# there is nothing to actually conflict on.
+#
+# Do NOT add a rule for workspace/*/index.md here — it is fully regenerated
+# every session, so a real conflict there is expected and safe to resolve by
+# picking either side (task state lives in task.json, not index.md). See
+# .trellis/spec/cli/backend/directory-structure.md for details.
+.trellis/workspace/*/journal-*.md merge=union
