@@ -4,6 +4,7 @@ import com.balugaq.bim.BIMLoader;
 import com.balugaq.netex.api.algorithm.ID;
 import com.balugaq.netex.api.data.ItemFlowRecord;
 import com.balugaq.netex.api.enums.MinecraftVersion;
+import com.balugaq.netex.api.enums.PinyinLoadStage;
 import com.balugaq.netex.api.keybind.Keybinds;
 import com.balugaq.netex.core.guide.GridNewStyleCustomAmountGuideOption;
 import com.balugaq.netex.utils.Debug;
@@ -87,6 +88,9 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
     private BIMLoader bimLoader;
     private long slimefunTickCount;
 
+    @Getter
+    private PinyinLoadStage pinyinLoadStage = PinyinLoadStage.NOT_INITIALIZED;
+
     public Networks() {
         this.username = "ytdd9527";
         this.repo = "NetworksExpansion";
@@ -131,10 +135,9 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
         instance = this;
         Scheduling.initialize(this);
 
-        loadLibraries();
-
         getLogger().info("Loading language");
         this.configManager = new ConfigManager();
+        loadLibraries();
         this.localizationService = new LocalizationService(this);
         String language = configManager.getLanguage();
         try {
@@ -340,38 +343,48 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
     private void loadLibraries() {
         LibraryManager libraryManager = new BukkitLibraryManager(this);
         libraryManager.addMavenCentral();
+        libraryManager.addRepository("https://repository.fit2cloud.com/repository/fit2cloud-public/");
 
-        getLogger().info("正在加载 Pinyin");
-        Library pinyin = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("pinyin")
-            .version("0.4.0")
-            .build();
-        libraryManager.loadLibrary(pinyin);
+        try {
+            if (configManager.isPinyinSearchEnabled()) {
+                getLogger().info("正在加载 Pinyin");
+                Library pinyin = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("pinyin")
+                    .version("0.4.0")
+                    .build();
+                libraryManager.loadLibrary(pinyin);
 
-        getLogger().info("正在加载 opencc4j");
-        Library opencc4j = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("opencc4j")
-            .version("1.14.0")
-            .build();
-        libraryManager.loadLibrary(opencc4j);
+                getLogger().info("正在加载 opencc4j");
+                Library opencc4j = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("opencc4j")
+                    .version("1.14.0")
+                    .build();
+                libraryManager.loadLibrary(opencc4j);
 
-        getLogger().info("正在加载 heaven");
-        Library heaven = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("heaven")
-            .version("0.13.0")
-            .build();
-        libraryManager.loadLibrary(heaven);
+                getLogger().info("正在加载 heaven");
+                Library heaven = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("heaven")
+                    .version("0.13.0")
+                    .build();
+                libraryManager.loadLibrary(heaven);
 
-        getLogger().info("正在加载 nlp-common");
-        Library nlp = Library.builder()
-            .groupId("com{}github{}houbb")
-            .artifactId("nlp-common")
-            .version("0.0.5")
-            .build();
-        libraryManager.loadLibrary(nlp);
+                getLogger().info("正在加载 nlp-common");
+                Library nlp = Library.builder()
+                    .groupId("com{}github{}houbb")
+                    .artifactId("nlp-common")
+                    .version("0.0.5")
+                    .build();
+                libraryManager.loadLibrary(nlp);
+            }
+            pinyinLoadStage = PinyinLoadStage.LOADED;
+        } catch (RuntimeException e) {
+            pinyinLoadStage = PinyinLoadStage.FAILED;
+            getLogger().warning("无法加载 Pinyin 库，Pinyin 相关功能将被禁用！");
+            Debug.trace(e);
+        }
     }
 
     public MinecraftVersion getMinecraftVersion() {

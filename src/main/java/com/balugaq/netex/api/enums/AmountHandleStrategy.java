@@ -9,6 +9,7 @@ import io.github.thebusybiscuit.slimefun4.utils.ChatUtils;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NullMarked;
 
@@ -22,29 +23,31 @@ public enum AmountHandleStrategy {
     ONE((player, itemStack) -> 1),
     STACK((player, itemStack) -> itemStack.getMaxStackSize()),
     CUSTOM((player, itemStack) -> GridNewStyleCustomAmountGuideOption.get(player)),
-    ASK((location, player, itemStack, consumer) -> ChatUtils.awaitInput(player, input -> {
+    ASK((location, player, itemStack, consumer) -> {
+        player.closeInventory(InventoryCloseEvent.Reason.PLUGIN);
         player.sendMessage(Lang.getString("messages.guide.amount-input-prompt"));
-        try {
-            int value = Calculator.calculate(input).intValue();
-            if (value <= 0 || value >= GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT) {
-                player.sendMessage(String.format(
-                    Lang.getString("messages.guide.invalid-amount-input"), GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT));
+        ChatUtils.awaitInput(player, input -> {
+            try {
+                int value = Calculator.calculate(input).intValue();
+                if (value <= 0 || value >= GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT) {
+                    player.sendMessage(String.format(
+                        Lang.getString("messages.guide.invalid-amount-input"), GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT));
 
-                BlockMenu menu = StorageCacheUtils.getMenu(location);
-                if (menu != null) {
-                    menu.open(player);
+                    BlockMenu menu = StorageCacheUtils.getMenu(location);
+                    if (menu != null) {
+                        menu.open(player);
+                    }
+
+                    return;
                 }
 
-                return;
+                consumer.accept(value);
+            } catch (NumberFormatException e) {
+                player.sendMessage(String.format(
+                    Lang.getString("messages.guide.invalid-amount-input"), GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT));
             }
-
-            consumer.accept(value);
-        } catch (NumberFormatException e) {
-            player.sendMessage(String.format(
-                Lang.getString("messages.guide.invalid-amount-input"), GRID_NEW_STYLE_MAX_CUSTOM_AMOUNT));
-            player.sendMessage(e.getMessage());
-        }
-    }));
+        });
+    });
 
     private final Consumer4<Location, Player, ItemStack, Consumer<Integer>> consumer;
 

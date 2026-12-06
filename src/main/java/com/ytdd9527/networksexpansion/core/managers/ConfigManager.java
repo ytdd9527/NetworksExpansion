@@ -1,5 +1,6 @@
 package com.ytdd9527.networksexpansion.core.managers;
 
+import com.balugaq.netex.api.enums.PinyinLoadStage;
 import com.balugaq.netex.utils.Debug;
 import com.balugaq.netex.utils.Lang;
 import io.github.sefiraat.networks.Networks;
@@ -180,7 +181,12 @@ public class ConfigManager {
      * 所有 {@code PinyinHelper.toPinyin} 调用点都必须先经此检测。
      */
     public boolean isPinyinSearchEnabled() {
-        return getBoolean("enable-pinyin-search", true);
+        if (Networks.getInstance().getPinyinLoadStage() == PinyinLoadStage.NOT_INITIALIZED
+            || Networks.getInstance().getPinyinLoadStage() == PinyinLoadStage.LOADED) {
+            return getBoolean("enable-pinyin-search", true);
+        } else {
+            return false;
+        }
     }
 
     public int getCellnetMaxItemTypes() {
