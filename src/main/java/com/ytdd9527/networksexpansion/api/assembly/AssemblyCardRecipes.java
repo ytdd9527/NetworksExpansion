@@ -30,7 +30,13 @@ public final class AssemblyCardRecipes {
 
     @Nullable
     public static MatchedRecipe resolveRecipe(@NotNull Player player, @NotNull ItemStack @NotNull [] grid) {
-        MatchedRecipe matched = matchCraftTypeRecipe(grid);
+        return resolveRecipe(player, grid, null);
+    }
+
+    @Nullable
+    public static MatchedRecipe resolveRecipe(
+            @NotNull Player player, @NotNull ItemStack @NotNull [] grid, @Nullable ItemStack target) {
+        MatchedRecipe matched = matchCraftTypeRecipe(grid, target);
         if (matched != null) {
             SlimefunItem result = SlimefunItem.getByItem(matched.output());
             if (result != null && result.isDisabled()) {
@@ -39,16 +45,21 @@ public final class AssemblyCardRecipes {
             }
             return matched.output().getType() == Material.AIR ? null : matched;
         }
-        return matchVanillaRecipe(player, grid);
+        return matchVanillaRecipe(player, grid, target);
     }
 
     @Nullable
-    private static MatchedRecipe matchCraftTypeRecipe(@NotNull ItemStack @NotNull [] grid) {
+    private static MatchedRecipe matchCraftTypeRecipe(
+            @NotNull ItemStack @NotNull [] grid, @Nullable ItemStack target) {
         try {
             for (Map.Entry<CraftType, java.util.Set<Map.Entry<ItemStack[], ItemStack>>> craftEntry : CraftType.map().entrySet()) {
                 for (Map.Entry<ItemStack[], ItemStack> recipe : craftEntry.getValue()) {
                     if (craftEntry.getKey().testRecipe(grid, recipe.getKey())) {
-                        return new MatchedRecipe(recipe.getValue(), canonicalize(recipe.getKey()));
+                        ItemStack result = recipe.getValue();
+                        if (target != null && !matchesTarget(target, result)) {
+                            continue;
+                        }
+                        return new MatchedRecipe(result, canonicalize(recipe.getKey()));
                     }
                 }
             }
@@ -59,9 +70,13 @@ public final class AssemblyCardRecipes {
     }
 
     @Nullable
-    private static MatchedRecipe matchVanillaRecipe(@NotNull Player player, @NotNull ItemStack @NotNull [] grid) {
+    private static MatchedRecipe matchVanillaRecipe(
+            @NotNull Player player, @NotNull ItemStack @NotNull [] grid, @Nullable ItemStack target) {
         ItemStack vanilla = Bukkit.craftItem(grid.clone(), player.getWorld(), player);
         if (vanilla == null || vanilla.getType() == Material.AIR) {
+            return null;
+        }
+        if (target != null && !matchesTarget(target, vanilla)) {
             return null;
         }
         ItemStack[] canonicalInputs = new ItemStack[GRID_SLOTS];
@@ -71,6 +86,17 @@ public final class AssemblyCardRecipes {
             }
         }
         return new MatchedRecipe(vanilla, canonicalInputs);
+    }
+
+    private static boolean matchesTarget(@NotNull ItemStack target, @Nullable ItemStack result) {
+        if (result == null || result.getType().isAir()) {
+            return false;
+        }
+        ItemStack targetOne = target.clone();
+        targetOne.setAmount(1);
+        ItemStack resultOne = result.clone();
+        resultOne.setAmount(1);
+        return StackUtils.itemsMatch(targetOne, resultOne);
     }
 
     @NotNull
