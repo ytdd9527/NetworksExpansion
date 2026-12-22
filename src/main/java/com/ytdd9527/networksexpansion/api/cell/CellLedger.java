@@ -239,10 +239,34 @@ public class CellLedger {
 
     public synchronized long receiveCapacity(@NotNull ItemKey key) {
         Long existing = storage.getKey(key);
-        if (existing == null || existing <= 0) {
+        if (existing != null && existing > 0) {
+            return Math.max(0L, perTypeLimit - existing);
+        }
+
+        // 未存储过的类型（或数量为 0 的保留条目）按 pushItemLong 的准入规则判断能否接收：
+        // 1. 带 meta 的受限物品不会被接收
+        // 2. 元件锁定（reserved）保留的类型，即使数量为 0 也可以继续存入
+        // 3. 白名单启用时只接收白名单内物品；白名单关闭时可接收任意新类型
+        // 4. 新类型还要求元件还有可用的类型槽位
+        if (key.hasMeta()) {
+            ItemStack sample = key.getItemStack();
+            if (key.isOversized()
+                || CellAcceptRules.isUsedCell(sample)
+                || CellAcceptRules.isFilledContainer(sample)) {
+                return 0L;
+            }
+        }
+        long base = existing == null ? 0L : Math.max(0L, existing);
+        if (reservedUnits.contains(key)) {
+            return Math.max(0L, perTypeLimit - base);
+        }
+        if (whitelistEnabled && !inWhitelist(key.getItemStack())) {
             return 0L;
         }
-        return Math.max(0L, perTypeLimit - existing);
+        if (storage.size() >= Math.min(currentPerTypeLimit, getMaxUnits())) {
+            return 0L;
+        }
+        return Math.max(0L, perTypeLimit - base);
     }
 
     public synchronized int pushItem(@NotNull ItemKey key, int amount) {
