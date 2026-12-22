@@ -319,7 +319,7 @@ public final class CellPersistence {
         for (Map.Entry<ItemStack, Long> entry : data.storage.entrySet()) {
             cache.loadItemSilently(entry.getKey(), entry.getValue());
         }
-        cache.loadMetaSilently(data.whitelistEnabled, data.whitelist);
+        cache.loadMetaSilently(data.filterMode, data.whitelist);
     }
 
     private static void setServerUUID(@NotNull ItemMeta meta) {

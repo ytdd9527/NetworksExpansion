@@ -181,7 +181,6 @@ public final class FillStrategies {
             int usedTypes = cache.getAllItems().keySet().size();
             long freeTypes = Math.max(0L, maxTypes - usedTypes);
             long perType = cache.getPerTypeLimit();
-            List<ItemStack> whitelist = cache.isWhitelistEnabled() ? cache.getWhitelist() : null;
             List<TemplateFill> plan = new ArrayList<>();
             for (ItemStack template : templates) {
                 if (oversizeNbt(template)
@@ -189,12 +188,15 @@ public final class FillStrategies {
                     || CellAcceptRules.isFilledContainer(template)) {
                     continue;
                 }
+                if (cache.isFilterBlocked(template)) {
+                    continue;
+                }
                 ItemKey key = new ItemKey(template);
                 long existing = cache.getAmount(key);
                 long capacity;
                 if (existing > 0L) {
                     capacity = Math.max(0L, perType - existing);
-                } else if (freeTypes > 0L && (whitelist == null || inWhitelist(template, whitelist))) {
+                } else if (freeTypes > 0L && cache.isFilterAllowed(template)) {
                     capacity = perType;
                     freeTypes--;
                 } else {
@@ -205,15 +207,6 @@ public final class FillStrategies {
                 }
             }
             return plan;
-        }
-
-        private boolean inWhitelist(@NotNull ItemStack template, @NotNull List<ItemStack> whitelist) {
-            for (ItemStack item : whitelist) {
-                if (StackUtils.itemsMatch(item, template)) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         @Override

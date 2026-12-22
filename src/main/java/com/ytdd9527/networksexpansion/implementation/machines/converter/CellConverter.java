@@ -557,7 +557,7 @@ public class CellConverter extends AbstractCellBrowser {
         long per = StorageCell.getPerTypeLimit(cellItem);
         CellLedger cache = StorageCell.loadCellCache(cellItem, per);
 
-        if (cache.isWhitelistEnabled() && !isInCellWhitelist(cache, sample)) {
+        if (!cache.isFilterAllowed(sample)) {
             player.sendMessage(Lang.getString(CellnetText.CONVERTER_WHITELIST_REJECTED));
             return;
         }
@@ -822,15 +822,6 @@ public class CellConverter extends AbstractCellBrowser {
         }
         QuantumCache qc = Keys.getQuantumCache(meta);
         return qc == null || qc.getItemStack() == null || qc.getAmountLong() <= 0;
-    }
-
-    private static boolean isInCellWhitelist(@NotNull CellLedger cache, @NotNull ItemStack sample) {
-        for (ItemStack template : cache.getWhitelist()) {
-            if (StackUtils.itemsMatch(template, sample)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Nullable

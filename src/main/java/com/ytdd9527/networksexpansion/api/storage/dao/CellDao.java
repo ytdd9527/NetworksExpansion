@@ -72,7 +72,8 @@ public class CellDao {
             ps.setString(1, cellUuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    data.whitelistEnabled = rs.getInt("whitelist_enabled") != 0;
+                    // whitelist_enabled 复用为过滤模式：0=关闭，1=白名单，2=黑名单
+                    data.filterMode = rs.getInt("whitelist_enabled");
                     data.whitelist = deserializeWhitelist(rs.getBytes("whitelist"));
                 }
             }
@@ -87,7 +88,7 @@ public class CellDao {
         dirtyTracker.record(cellUuid, tplId, finalAmount, finalAmount > 0 ? JournalOp.PUT : JournalOp.REMOVE);
     }
 
-    public void saveWhitelist(@NotNull UUID cellUuid, boolean whitelistEnabled, @NotNull List<ItemStack> whitelist) {
+    public void saveFilter(@NotNull UUID cellUuid, int filterMode, @NotNull List<ItemStack> whitelist) {
         byte[] whitelistBytes = serializeWhitelist(whitelist);
         long now = System.currentTimeMillis();
         String cellUuidStr = cellUuid.toString();
@@ -100,7 +101,7 @@ public class CellDao {
         try (Connection conn = connMgr.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, cellUuidStr);
-            ps.setInt(2, whitelistEnabled ? 1 : 0);
+            ps.setInt(2, filterMode);
             ps.setBytes(3, whitelistBytes);
             ps.setLong(4, now);
             ps.setLong(5, now);
@@ -189,7 +190,7 @@ public class CellDao {
         public final UUID uuid;
         public final java.util.LinkedHashMap<ItemStack, Long> storage = new java.util.LinkedHashMap<>();
         public long stored;
-        public boolean whitelistEnabled;
+        public int filterMode;
         public List<ItemStack> whitelist = new ArrayList<>();
 
         public CellData(UUID uuid) {

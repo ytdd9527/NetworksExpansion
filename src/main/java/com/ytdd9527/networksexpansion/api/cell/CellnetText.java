@@ -87,6 +87,8 @@ public final class CellnetText {
     public static final String CELL_BUTTON_VOID_EXCESS_OFF_LORE = "messages.cellnet.cell.button.void_excess_off_lore";
     public static final String CELL_BUTTON_VOID_EXCESS_ON_LORE = "messages.cellnet.cell.button.void_excess_on_lore";
     public static final String CELL_BUTTON_WHITELIST = "messages.cellnet.cell.button.whitelist";
+    public static final String CELL_BUTTON_BLACKLIST_ENABLED = "messages.cellnet.cell.button.blacklist_enabled";
+    public static final String CELL_BUTTON_FILTER_TOGGLE_HINT = "messages.cellnet.cell.button.filter_toggle_hint";
     public static final String CELL_BUTTON_WHITELIST_COUNT = "messages.cellnet.cell.button.whitelist_count";
     public static final String CELL_BUTTON_WHITELIST_DISABLED = "messages.cellnet.cell.button.whitelist_disabled";
     public static final String CELL_BUTTON_WHITELIST_ENABLED = "messages.cellnet.cell.button.whitelist_enabled";
