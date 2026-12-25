@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.ytdd9527.networksexpansion"
-version = "2.1.142"
+version = "2.1.143"
 
 java {
     toolchain {
