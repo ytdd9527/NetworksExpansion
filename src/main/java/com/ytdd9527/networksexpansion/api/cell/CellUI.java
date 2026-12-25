@@ -93,19 +93,29 @@ public final class CellUI {
 
     @NotNull
     public static ItemStack whitelistButton(@NotNull CellLedger ledger) {
-        ItemStack item = new ItemStack(ledger.isWhitelistEnabled() ? Material.LIME_DYE : Material.GRAY_DYE);
+        CellFilterMode mode = ledger.getFilterMode();
+        Material material = switch (mode) {
+            case WHITELIST -> Material.LIME_DYE;
+            case BLACKLIST -> Material.BLACK_DYE;
+            case OFF -> Material.GRAY_DYE;
+        };
+        ItemStack item = new ItemStack(material);
         item.editMeta(meta -> {
             meta.setDisplayName(Lang.getString(CellnetText.CELL_BUTTON_WHITELIST));
             List<String> lore = new ArrayList<>();
-            lore.add(Lang.getString(ledger.isWhitelistEnabled()
-                ? CellnetText.CELL_BUTTON_WHITELIST_ENABLED
-                : CellnetText.CELL_BUTTON_WHITELIST_DISABLED));
-            boolean unlimited = ledger.getMaxUnits() == Long.MAX_VALUE;
+            lore.add(Lang.getString(switch (mode) {
+                case WHITELIST -> CellnetText.CELL_BUTTON_WHITELIST_ENABLED;
+                case BLACKLIST -> CellnetText.CELL_BUTTON_BLACKLIST_ENABLED;
+                case OFF -> CellnetText.CELL_BUTTON_WHITELIST_DISABLED;
+            }));
+            long filterLimit = ledger.getFilterListLimit();
+            boolean unlimited = filterLimit == Long.MAX_VALUE;
             lore.add(Lang.getString(CellnetText.CELL_BUTTON_WHITELIST_COUNT,
-                ledger.getWhitelist().size(), unlimited ? "∞" : NumberFormat.formatNumber(ledger.getCurrentPerTypeLimit())));
+                ledger.getFilterList().size(), unlimited ? "∞" : NumberFormat.formatNumber(filterLimit)));
             lore.add(Lang.getString(CellnetText.CELL_BUTTON_PER_UNIT_CAPACITY,
                 unlimited ? "∞" : NumberFormat.formatNumber(ledger.getPerTypeLimit())));
             lore.add("");
+            lore.add(Lang.getString(CellnetText.CELL_BUTTON_FILTER_TOGGLE_HINT));
             lore.add(Lang.getString(CellnetText.CELL_BUTTON_OPEN_WHITELIST));
             meta.setLore(lore);
         });
@@ -114,7 +124,21 @@ public final class CellUI {
 
     @NotNull
     public static ItemStack toggleButton(@NotNull CellLedger ledger) {
-        return ledger.isWhitelistEnabled() ? Icon.CELL_TOGGLE_ON : Icon.CELL_TOGGLE_OFF;
+        CellFilterMode mode = ledger.getFilterMode();
+        ItemStack item = switch (mode) {
+            case WHITELIST -> Icon.CELL_TOGGLE_ON.clone();
+            case BLACKLIST -> Icon.CELL_TOGGLE_BLACKLIST.clone();
+            case OFF -> Icon.CELL_TOGGLE_OFF.clone();
+        };
+        item.editMeta(meta -> {
+            meta.setDisplayName(Lang.getString(switch (mode) {
+                case WHITELIST -> CellnetText.CELL_BUTTON_WHITELIST_ENABLED;
+                case BLACKLIST -> CellnetText.CELL_BUTTON_BLACKLIST_ENABLED;
+                case OFF -> CellnetText.CELL_BUTTON_WHITELIST_DISABLED;
+            }));
+            meta.setLore(List.of(Lang.getString(CellnetText.CELL_BUTTON_FILTER_TOGGLE_HINT)));
+        });
+        return item;
     }
 
     @NotNull

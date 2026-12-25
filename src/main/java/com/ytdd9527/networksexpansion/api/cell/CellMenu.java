@@ -48,6 +48,7 @@ public final class CellMenu {
     public static final int[] WHITELIST_BACKGROUND = new int[]{0, 1, 2, 3, 5, 6, 7, 8, 45, 46, 47, 48, 50, 51, 52, 53};
 
     private static final Map<UUID, Integer> ITEM_PAGE = new HashMap<>();
+    private static final Map<UUID, Integer> FILTER_PAGE = new HashMap<>();
     private static final Map<UUID, String> SEARCH_TERMS = new HashMap<>();
     private static final Map<UUID, UUID> OPENING_CELL = new ConcurrentHashMap<>();
     private static final Map<UUID, ChestMenu> OPENING_MENUS = new ConcurrentHashMap<>();
@@ -173,8 +174,8 @@ public final class CellMenu {
         }
 
         menu.addItem(WHITELIST_TOGGLE, CellUI.toggleButton(cache), (p, s, i, a) -> {
-            boolean enabled = !cache.isWhitelistEnabled();
-            applyWhitelist(p, uuid, enabled, cache.getWhitelist());
+            CellFilterMode nextMode = CellFilterMode.next(cache.getFilterMode());
+            applyFilter(p, uuid, nextMode, cache.getFilterList());
             menu.replaceExistingItem(WHITELIST_TOGGLE, CellUI.toggleButton(cache));
             renderWhitelist(menu, uuid);
             return false;
@@ -402,15 +403,29 @@ public final class CellMenu {
         if (cache == null) {
             return;
         }
-        List<ItemStack> whitelist = cache.getWhitelist();
+        List<ItemStack> whitelist = cache.getFilterList();
+        int totalPages = BrowseUI.totalPages(whitelist.size());
+        long filterLimit = cache.getFilterListLimit();
+        if (whitelist.size() > 0 && whitelist.size() % PAGE_SIZE == 0 && whitelist.size() < filterLimit) {
+            // 末页恰好填满且列表仍可添加时，额外给一个空白页用于继续添加物品
+            totalPages++;
+        }
+        int page = Math.min(getFilterPage(uuid), totalPages - 1);
+        setFilterPage(uuid, page);
+        int start = page * PAGE_SIZE;
+        int end = Math.min(start + PAGE_SIZE, whitelist.size());
         for (int i = 0; i < LIST_SLOTS.length; i++) {
             int slot = LIST_SLOTS[i];
-            if (i < whitelist.size()) {
-                menu.replaceExistingItem(slot, CellUI.whitelistSlotItem(whitelist.get(i)));
+            if (start + i < end) {
+                menu.replaceExistingItem(slot, CellUI.whitelistSlotItem(whitelist.get(start + i)));
             } else {
                 menu.replaceExistingItem(slot, CellUI.settingSlotItem());
             }
         }
+        BrowseUI.wirePager(menu, page, totalPages, target -> {
+            setFilterPage(uuid, target);
+            renderWhitelist(menu, uuid);
+        }, true);
         menu.replaceExistingItem(WHITELIST_TOGGLE, CellUI.toggleButton(cache));
         menu.replaceExistingItem(WHITELIST_BACK, Icon.BACK);
     }
@@ -420,21 +435,24 @@ public final class CellMenu {
         if (cache == null) {
             return;
         }
-        int index = whitelistIndexForSlot(slot);
-        if (index < 0) {
+        int indexInPage = whitelistIndexForSlot(slot);
+        if (indexInPage < 0) {
             return;
         }
-        List<ItemStack> whitelist = cache.getWhitelist();
+        int page = Math.max(0, getFilterPage(uuid));
+        int index = page * PAGE_SIZE + indexInPage;
+        List<ItemStack> whitelist = cache.getFilterList();
         ItemStack cursor = player.getItemOnCursor();
         boolean cursorAir = cursor == null || cursor.getType().isAir();
 
         if (index < whitelist.size()) {
             whitelist.remove(index);
-            applyWhitelist(player, uuid, cache.isWhitelistEnabled(), whitelist);
+            applyFilter(player, uuid, cache.getFilterMode(), whitelist);
         } else if (!cursorAir) {
-            long limit = Math.min(cache.getCurrentPerTypeLimit(), LIST_SLOTS.length);
+            long limit = cache.getFilterListLimit();
             if (whitelist.size() >= limit) {
-                player.sendMessage(Lang.getString(CellnetText.CELL_WHITELIST_LIMIT, NumberFormat.formatNumber(limit)));
+                player.sendMessage(Lang.getString(CellnetText.CELL_WHITELIST_LIMIT,
+                    limit == Long.MAX_VALUE ? "∞" : NumberFormat.formatNumber(limit)));
             } else if (!inWhitelist(whitelist, cursor)) {
                 if (CellAcceptRules.isUsedCell(cursor) || CellAcceptRules.isFilledContainer(cursor) || CellAcceptRules.isNbtOversized(cursor)) {
                     player.sendMessage(Lang.getString(CellnetText.CELL_WHITELIST_NOT_ALLOWED));
@@ -442,7 +460,7 @@ public final class CellMenu {
                     ItemStack template = cursor.clone();
                     template.setAmount(1);
                     whitelist.add(template);
-                    applyWhitelist(player, uuid, cache.isWhitelistEnabled(), whitelist);
+                    applyFilter(player, uuid, cache.getFilterMode(), whitelist);
                 }
             }
         }
@@ -450,10 +468,10 @@ public final class CellMenu {
         renderWhitelist(menu, uuid);
     }
 
-    private static void applyWhitelist(@NotNull Player player, @NotNull UUID uuid, boolean enabled, @NotNull List<ItemStack> whitelist) {
+    private static void applyFilter(@NotNull Player player, @NotNull UUID uuid, @NotNull CellFilterMode filterMode, @NotNull List<ItemStack> whitelist) {
         CellLedger cache = getCache(uuid);
         if (cache != null) {
-            cache.updateWhitelist(enabled, whitelist);
+            cache.updateFilter(filterMode, whitelist);
         }
 
         ItemStack cell = CellMenuCommon.findCellInPlayer(player, uuid);
@@ -486,11 +504,21 @@ public final class CellMenu {
 
     private static void initPages(@NotNull UUID uuid) {
         ITEM_PAGE.put(uuid, 0);
+        FILTER_PAGE.put(uuid, 0);
     }
 
     private static void removePage(@NotNull UUID uuid) {
         ITEM_PAGE.remove(uuid);
+        FILTER_PAGE.remove(uuid);
         RENDER_KEYS.remove(uuid);
+    }
+
+    private static int getFilterPage(@NotNull UUID uuid) {
+        return FILTER_PAGE.getOrDefault(uuid, 0);
+    }
+
+    private static void setFilterPage(@NotNull UUID uuid, int page) {
+        FILTER_PAGE.put(uuid, page);
     }
 
     private static int whitelistIndexForSlot(int slot) {
