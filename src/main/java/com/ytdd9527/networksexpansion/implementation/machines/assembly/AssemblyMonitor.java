@@ -34,6 +34,7 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -114,13 +115,18 @@ public class AssemblyMonitor extends NetworkObject {
 
             @Override
             public void newInstance(@NotNull BlockMenu menu, @NotNull Block block) {
-                SESSIONS.put(block.getLocation(), new Session());
+                SESSIONS.computeIfAbsent(block.getLocation(), k -> new Session());
                 setupHandlers(menu);
                 render(menu);
                 menu.addMenuOpeningHandler(p -> render(menu));
-                menu.addMenuCloseHandler(p -> SESSIONS.remove(menu.getLocation()));
             }
         };
+    }
+
+    @Override
+    protected void onBreak(@NotNull BlockBreakEvent event) {
+        super.onBreak(event);
+        SESSIONS.remove(event.getBlock().getLocation());
     }
 
     private static void nextTick(@NotNull Runnable action) {
@@ -621,12 +627,15 @@ public class AssemblyMonitor extends NetworkObject {
     private static List<LineEntry> collectLines(@NotNull BlockMenu menu) {
         List<LineEntry> entries = new ArrayList<>();
         for (DriveOverview overview : collectOverviews(menu)) {
-            if (overview.name() == null) {
-                continue;
-            }
+            String driveName = overview.name() != null
+                ? overview.name()
+                : Lang.getString(CellnetText.MONITOR_DRIVE_NAME,
+                    overview.location().getBlockX(),
+                    overview.location().getBlockY(),
+                    overview.location().getBlockZ());
             List<MonitorLine> lines = overview.lines();
             for (int i = 0; i < lines.size(); i++) {
-                entries.add(new LineEntry(overview.location(), overview.name(), i, lines.get(i)));
+                entries.add(new LineEntry(overview.location(), driveName, i, lines.get(i)));
             }
         }
         entries.sort((a, b) -> a.driveName().compareToIgnoreCase(b.driveName()));
