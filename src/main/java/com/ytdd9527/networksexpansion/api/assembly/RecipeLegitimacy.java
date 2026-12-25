@@ -11,6 +11,7 @@ import org.bukkit.inventory.CampfireRecipe;
 import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.ShapelessRecipe;
 import org.jetbrains.annotations.NotNull;
@@ -72,18 +73,32 @@ public final class RecipeLegitimacy {
             @NotNull List<ItemStack> merged, @NotNull ItemStack output, @NotNull ItemStack outOne) {
         for (Recipe recipe : Bukkit.getRecipesFor(output)) {
             if (recipe instanceof ShapedRecipe shaped) {
-                List<ItemStack> need = new ArrayList<>();
-                for (ItemStack grid : shaped.getIngredientMap().values()) {
-                    if (grid != null && !grid.getType().isAir()) {
-                        need.add(grid);
+                List<RecipeChoice> choices = new ArrayList<>();
+                Map<Character, ItemStack> ingredientMap = shaped.getIngredientMap();
+                Map<Character, RecipeChoice> choiceMap = shaped.getChoiceMap();
+                for (String row : shaped.getShape()) {
+                    if (row == null) {
+                        continue;
+                    }
+                    for (int col = 0; col < row.length(); col++) {
+                        char c = row.charAt(col);
+                        RecipeChoice choice = choiceMap.get(c);
+                        if (choice == null) {
+                            continue;
+                        }
+                        ItemStack ingredient = ingredientMap.get(c);
+                        int amount = ingredient == null ? 1 : Math.max(1, ingredient.getAmount());
+                        for (int n = 0; n < amount; n++) {
+                            choices.add(choice);
+                        }
                     }
                 }
-                if (matchesCraftingOutput(shaped.getResult(), output) && sameConsumption(merged, need)) {
+                if (matchesCraftingOutput(shaped.getResult(), output) && matchChoices(merged, choices)) {
                     return true;
                 }
             } else if (recipe instanceof ShapelessRecipe shapeless) {
-                List<ItemStack> need = new ArrayList<>(shapeless.getIngredientList());
-                if (matchesCraftingOutput(shapeless.getResult(), output) && sameConsumption(merged, need)) {
+                if (matchesCraftingOutput(shapeless.getResult(), output)
+                        && matchChoices(merged, shapeless.getChoiceList())) {
                     return true;
                 }
             } else if (recipe instanceof FurnaceRecipe furnace) {
@@ -190,5 +205,46 @@ public final class RecipeLegitimacy {
             }
         }
         return true;
+    }
+
+    private static boolean matchChoices(@NotNull List<ItemStack> card, @NotNull List<RecipeChoice> choices) {
+        List<ItemStack> units = new ArrayList<>();
+        for (ItemStack item : card) {
+            int amount = item.getAmount();
+            if (amount <= 0) {
+                return false;
+            }
+            for (int i = 0; i < amount; i++) {
+                ItemStack one = item.clone();
+                one.setAmount(1);
+                units.add(one);
+            }
+            if (units.size() > choices.size()) {
+                return false;
+            }
+        }
+        if (units.size() != choices.size()) {
+            return false;
+        }
+        return matchChoices(units, choices, new boolean[choices.size()], 0);
+    }
+
+    private static boolean matchChoices(
+            @NotNull List<ItemStack> units, @NotNull List<RecipeChoice> choices, boolean[] used, int index) {
+        if (index >= units.size()) {
+            return true;
+        }
+        ItemStack unit = units.get(index);
+        for (int i = 0; i < choices.size(); i++) {
+            if (used[i] || !choices.get(i).test(unit)) {
+                continue;
+            }
+            used[i] = true;
+            if (matchChoices(units, choices, used, index + 1)) {
+                return true;
+            }
+            used[i] = false;
+        }
+        return false;
     }
 }
