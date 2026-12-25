@@ -38,7 +38,7 @@ public class DriveCellOpenListener implements Listener {
             return;
         }
         SlimefunItem sf = StorageCacheUtils.getSfItem(menu.getLocation());
-        if (DriveType.of(sf) != DriveType.STANDARD) {
+        if (DriveType.of(sf) == null) {
             return;
         }
         int rawSlot = event.getRawSlot();
@@ -63,6 +63,7 @@ public class DriveCellOpenListener implements Listener {
         }
         if (cellItem instanceof StorageCell) {
             ItemStack workingCopy = cell.clone();
+            StorageCell.loadCellCache(workingCopy, StorageCell.getPerTypeLimit(workingCopy));
             Scheduling.runTask(() -> CellMenu.open(player, workingCopy));
             return true;
         }
