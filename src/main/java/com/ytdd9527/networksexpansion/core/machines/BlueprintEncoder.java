@@ -196,10 +196,11 @@ public class BlueprintEncoder extends NetworkObject implements CraftTyped {
             boolean found = false;
             for (Map.Entry<ItemStack[], ItemStack> entry : e.getValue()) {
                 if (testRecipe(e.getKey(), inputs, entry.getKey())) {
-                    crafted = entry.getValue();
-                    if (target != null && !StackUtils.itemsMatch(crafted, target)) {
+                    ItemStack candidate = entry.getValue();
+                    if (target != null && !StackUtils.itemsMatch(candidate, target)) {
                         continue;
                     }
+                    crafted = candidate;
                     inp = entry.getKey().clone();
                     for (int k = 0; k < inp.length; k++) {
                         if (inp[k] != null) {
@@ -225,11 +226,14 @@ public class BlueprintEncoder extends NetworkObject implements CraftTyped {
         }
 
         if (crafted == null && canTestVanillaRecipe(inputs)) {
-            crafted = Bukkit.craftItem(inputs.clone(), player.getWorld(), player);
-            inp = new ItemStack[RECIPE_SLOTS.length];
-            for (int k = 0; k < RECIPE_SLOTS.length; k++) {
-                if (inputs[k] != null) {
-                    inp[k] = StackUtils.getAsQuantity(inputs[k], 1);
+            ItemStack vanilla = Bukkit.craftItem(inputs.clone(), player.getWorld(), player);
+            if (vanilla != null && (target == null || StackUtils.itemsMatch(vanilla, target))) {
+                crafted = vanilla;
+                inp = new ItemStack[RECIPE_SLOTS.length];
+                for (int k = 0; k < RECIPE_SLOTS.length; k++) {
+                    if (inputs[k] != null) {
+                        inp[k] = StackUtils.getAsQuantity(inputs[k], 1);
+                    }
                 }
             }
         }

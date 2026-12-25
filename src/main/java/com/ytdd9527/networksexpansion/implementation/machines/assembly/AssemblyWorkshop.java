@@ -53,6 +53,7 @@ public class AssemblyWorkshop extends SpecialSlimefunItem {
     private static final int ENCODE_SLOT = 16;
     private static final int CLEAR_SLOT = 26;
     private static final int OUTPUT_SLOT = 34;
+    private static final int TARGET_SLOT = 43;
     private static final int[] BACKGROUND = new int[]{
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 17, 18, 20, 24, 25, 27, 28, 29, 33, 35,
         36, 37, 38, 39, 40, 41, 42, 44
@@ -119,7 +120,7 @@ public class AssemblyWorkshop extends SpecialSlimefunItem {
                 BlockMenu blockMenu = StorageCacheUtils.getMenu(location);
                 if (blockMenu != null) {
                     blockMenu.dropItems(location, RECIPE_SLOTS);
-                    blockMenu.dropItems(location, new int[]{CARD_SLOT, OUTPUT_SLOT});
+                    blockMenu.dropItems(location, new int[]{CARD_SLOT, OUTPUT_SLOT, TARGET_SLOT});
                 }
             }
         });
@@ -160,6 +161,9 @@ public class AssemblyWorkshop extends SpecialSlimefunItem {
                 List<Integer> slots = new ArrayList<>();
                 if (StackUtils.itemsMatch(itemStack, menu.getItemInSlot(CARD_SLOT))) {
                     slots.add(CARD_SLOT);
+                }
+                if (StackUtils.itemsMatch(itemStack, menu.getItemInSlot(TARGET_SLOT))) {
+                    slots.add(TARGET_SLOT);
                 }
                 for (int slot : RECIPE_SLOTS) {
                     if (StackUtils.itemsMatch(itemStack, menu.getItemInSlot(slot))) {
@@ -231,7 +235,6 @@ public class AssemblyWorkshop extends SpecialSlimefunItem {
             ItemStack slotItem = menu.getItemInSlot(RECIPE_SLOTS[i]);
             if (slotItem != null && !slotItem.getType().isAir()) {
                 ItemStack clean = ItemStackUtil.getCleanItem(slotItem.clone());
-                clean.setAmount(1);
                 grid[i] = clean;
                 any = true;
             }
@@ -241,7 +244,14 @@ public class AssemblyWorkshop extends SpecialSlimefunItem {
             return false;
         }
 
-        AssemblyCardRecipes.MatchedRecipe matched = AssemblyCardRecipes.resolveRecipe(player, grid);
+        ItemStack target = menu.getItemInSlot(TARGET_SLOT);
+        if (target != null) {
+            target = ItemStackUtil.getCleanItem(target.clone());
+            if (target.getType().isAir()) {
+                target = null;
+            }
+        }
+        AssemblyCardRecipes.MatchedRecipe matched = AssemblyCardRecipes.resolveRecipe(player, grid, target);
         if (matched == null) {
             player.sendMessage(Lang.getString(CellnetText.WORKSHOP_INVALID_RECIPE));
             return false;
