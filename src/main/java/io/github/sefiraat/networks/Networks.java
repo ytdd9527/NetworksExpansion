@@ -283,7 +283,7 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
 
     @SuppressWarnings("deprecation")
     public void tryUpdate() {
-        if (configManager.isAutoUpdate() && getDescription().getVersion().startsWith("Build")) {
+        if (configManager.isAutoUpdate()) {
             GuizhanUpdater.start(this, getFile(), username, repo, branch);
         }
     }

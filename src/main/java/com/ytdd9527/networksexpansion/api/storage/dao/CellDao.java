@@ -1,6 +1,7 @@
 package com.ytdd9527.networksexpansion.api.storage.dao;
 
 import com.balugaq.netex.utils.Debug;
+import com.ytdd9527.networksexpansion.api.cell.CellFilterMode;
 import com.ytdd9527.networksexpansion.api.cell.CellnetText;
 import com.ytdd9527.networksexpansion.api.storage.journal.DirtyTracker;
 import com.ytdd9527.networksexpansion.api.storage.journal.JournalOp;
@@ -72,7 +73,8 @@ public class CellDao {
             ps.setString(1, cellUuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    data.whitelistEnabled = rs.getInt("whitelist_enabled") != 0;
+                    // whitelist_enabled 列复用存储三态过滤模式，兼容旧版 0/1 数据
+                    data.filterMode = CellFilterMode.fromStorageCode(rs.getInt("whitelist_enabled"));
                     data.whitelist = deserializeWhitelist(rs.getBytes("whitelist"));
                 }
             }
@@ -87,7 +89,7 @@ public class CellDao {
         dirtyTracker.record(cellUuid, tplId, finalAmount, finalAmount > 0 ? JournalOp.PUT : JournalOp.REMOVE);
     }
 
-    public void saveWhitelist(@NotNull UUID cellUuid, boolean whitelistEnabled, @NotNull List<ItemStack> whitelist) {
+    public void saveFilter(@NotNull UUID cellUuid, @NotNull CellFilterMode filterMode, @NotNull List<ItemStack> whitelist) {
         byte[] whitelistBytes = serializeWhitelist(whitelist);
         long now = System.currentTimeMillis();
         String cellUuidStr = cellUuid.toString();
@@ -100,7 +102,7 @@ public class CellDao {
         try (Connection conn = connMgr.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, cellUuidStr);
-            ps.setInt(2, whitelistEnabled ? 1 : 0);
+            ps.setInt(2, filterMode.storageCode());
             ps.setBytes(3, whitelistBytes);
             ps.setLong(4, now);
             ps.setLong(5, now);
@@ -189,7 +191,7 @@ public class CellDao {
         public final UUID uuid;
         public final java.util.LinkedHashMap<ItemStack, Long> storage = new java.util.LinkedHashMap<>();
         public long stored;
-        public boolean whitelistEnabled;
+        public CellFilterMode filterMode = CellFilterMode.OFF;
         public List<ItemStack> whitelist = new ArrayList<>();
 
         public CellData(UUID uuid) {

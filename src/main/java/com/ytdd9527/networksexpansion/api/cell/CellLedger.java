@@ -31,7 +31,7 @@ public class CellLedger {
     @Getter
     private final long perTypeLimit;
     private final ItemHashMap<Long> storage = new ItemHashMap<>();
-    private final List<ItemStack> whitelist = new ArrayList<>();
+    private final List<ItemStack> filterList = new ArrayList<>();
 
     private Map<ItemStack, Long> allItemsView = null;
 
@@ -39,7 +39,7 @@ public class CellLedger {
     @Getter
     @Setter
     private volatile long currentPerTypeLimit;
-    private boolean whitelistEnabled;
+    private CellFilterMode filterMode = CellFilterMode.OFF;
     private volatile String customName;
 
     private final Set<ItemKey> reservedUnits = ConcurrentHashMap.newKeySet();
@@ -157,35 +157,60 @@ public class CellLedger {
         invalidateItemsView();
     }
 
-    public synchronized void loadMetaSilently(boolean enabled, @NotNull List<ItemStack> whitelistItems) {
-        this.whitelistEnabled = enabled;
-        this.whitelist.clear();
-        for (ItemStack item : whitelistItems) {
+    public synchronized void loadMetaSilently(@NotNull CellFilterMode filterMode, @NotNull List<ItemStack> filterItems) {
+        this.filterMode = filterMode;
+        this.filterList.clear();
+        for (ItemStack item : filterItems) {
             ItemStack normalized = item.clone();
             normalized.setAmount(1);
-            this.whitelist.add(normalized);
+            this.filterList.add(normalized);
         }
+    }
+
+    @NotNull
+    public synchronized CellFilterMode getFilterMode() {
+        return filterMode;
     }
 
     public synchronized boolean isWhitelistEnabled() {
-        return whitelistEnabled;
+        return filterMode == CellFilterMode.WHITELIST;
     }
 
-    public synchronized void updateWhitelist(boolean whitelistEnabled, @NotNull List<ItemStack> items) {
-        this.whitelistEnabled = whitelistEnabled;
-        whitelist.clear();
+    public synchronized boolean isBlacklistEnabled() {
+        return filterMode == CellFilterMode.BLACKLIST;
+    }
+
+    public synchronized void updateFilter(@NotNull CellFilterMode filterMode, @NotNull List<ItemStack> items) {
+        this.filterMode = filterMode;
+        filterList.clear();
         for (ItemStack item : items) {
             ItemStack normalized = item.clone();
             normalized.setAmount(1);
-            whitelist.add(normalized);
+            filterList.add(normalized);
         }
-        saveWhitelist();
+        saveFilter();
+    }
+
+    public synchronized void updateWhitelist(boolean whitelistEnabled, @NotNull List<ItemStack> items) {
+        updateFilter(whitelistEnabled ? CellFilterMode.WHITELIST : CellFilterMode.OFF, items);
+    }
+
+    public synchronized long getFilterListLimit() {
+        if (filterMode == CellFilterMode.BLACKLIST) {
+            return getMaxUnits();
+        }
+        return getCurrentPerTypeLimit();
+    }
+
+    @NotNull
+    public synchronized List<ItemStack> getFilterList() {
+        return getWhitelist();
     }
 
     @NotNull
     public synchronized List<ItemStack> getWhitelist() {
-        List<ItemStack> result = new ArrayList<>(whitelist.size());
-        for (ItemStack item : whitelist) {
+        List<ItemStack> result = new ArrayList<>(filterList.size());
+        for (ItemStack item : filterList) {
             result.add(item.clone());
         }
         return result;
@@ -207,15 +232,15 @@ public class CellLedger {
         }
     }
 
-    private void saveWhitelist() {
+    private void saveFilter() {
         CellStorageDatabase db = Networks.getCellStorageDatabase();
         if (db != null) {
-            db.getStorageController().saveWhitelist(uuid, isWhitelistEnabled(), getWhitelist());
+            db.getStorageController().saveFilter(uuid, filterMode, getFilterList());
         }
     }
 
-    private boolean inWhitelist(@NotNull ItemStack sample) {
-        for (ItemStack template : whitelist) {
+    private boolean inFilterList(@NotNull ItemStack sample) {
+        for (ItemStack template : filterList) {
             if (StackUtils.itemsMatch(template, sample)) {
                 return true;
             }
@@ -223,26 +248,84 @@ public class CellLedger {
         return false;
     }
 
-    public synchronized boolean canReceiveItem(@NotNull ItemKey key) {
+    /** 黑名单模式下，列表内且元件中原本没有的物品不得存入（已被保留单元锁定或已有库存的除外）。 */
+    public synchronized boolean isFilterBlocked(@NotNull ItemKey key) {
+        if (filterMode != CellFilterMode.BLACKLIST || reservedUnits.contains(key) || !inFilterList(key.getItemStack())) {
+            return false;
+        }
         Long existing = storage.getKey(key);
-        if (existing != null) {
+        return existing == null || existing <= 0;
+    }
+
+    public synchronized boolean isFilterBlocked(@NotNull ItemStack sample) {
+        return isFilterBlocked(new ItemKey(sample));
+    }
+
+    /** 该物品是否允许进入元件：已有库存的类型始终允许补充；新类型按列表模式判断。 */
+    public synchronized boolean isFilterAllowed(@NotNull ItemKey key) {
+        if (reservedUnits.contains(key) || filterMode == CellFilterMode.OFF) {
+            return true;
+        }
+        Long existing = storage.getKey(key);
+        if (existing != null && existing > 0) {
+            return true;
+        }
+        if (filterMode == CellFilterMode.WHITELIST) {
+            return inFilterList(key.getItemStack());
+        }
+        return !inFilterList(key.getItemStack());
+    }
+
+    public synchronized boolean isFilterAllowed(@NotNull ItemStack sample) {
+        return isFilterAllowed(new ItemKey(sample));
+    }
+
+    public synchronized boolean canReceiveItem(@NotNull ItemKey key) {
+        if (isFilterBlocked(key)) {
+            return false;
+        }
+        Long existing = storage.getKey(key);
+        if (existing != null && existing > 0) {
             if (voidExcessUnits.contains(key)) {
                 return true;
             }
             return existing < perTypeLimit;
         }
-        if (whitelistEnabled && !inWhitelist(key.getItemStack())) {
+        if (filterMode == CellFilterMode.WHITELIST && !inFilterList(key.getItemStack())) {
             return false;
         }
         return storage.size() < Math.min(currentPerTypeLimit, getMaxUnits());
     }
 
     public synchronized long receiveCapacity(@NotNull ItemKey key) {
-        Long existing = storage.getKey(key);
-        if (existing == null || existing <= 0) {
+        if (isFilterBlocked(key)) {
             return 0L;
         }
-        return Math.max(0L, perTypeLimit - existing);
+        Long existing = storage.getKey(key);
+        if (existing != null && existing > 0) {
+            return Math.max(0L, perTypeLimit - existing);
+        }
+
+        // 探针必须与 pushItemLong 的准入规则一致，否则产物为 0 时装配驱动器会误判网络无容量
+        if (key.hasMeta()) {
+            ItemStack sample = key.getItemStack();
+            if (key.isOversized()
+                || CellAcceptRules.isUsedCell(sample)
+                || CellAcceptRules.isFilledContainer(sample)) {
+                return 0L;
+            }
+        }
+        long base = existing == null ? 0L : Math.max(0L, existing);
+        if (reservedUnits.contains(key)) {
+            return Math.max(0L, perTypeLimit - base);
+        }
+        if (filterMode == CellFilterMode.WHITELIST && !inFilterList(key.getItemStack())) {
+            return 0L;
+        }
+        if (storage.size() >= Math.min(currentPerTypeLimit, getMaxUnits())) {
+            return 0L;
+        }
+        return Math.max(0L, perTypeLimit - base);
     }
 
     public synchronized int pushItem(@NotNull ItemKey key, int amount) {
@@ -250,6 +333,9 @@ public class CellLedger {
     }
 
     public synchronized long pushItemLong(@NotNull ItemKey key, long amount) {
+        if (isFilterBlocked(key)) {
+            return 0L;
+        }
         long existing = storage.getOrDefault(key, 0L);
         if (existing > 0) {
             if (voidExcessUnits.contains(key)) {
@@ -270,7 +356,7 @@ public class CellLedger {
         if (reservedUnits.contains(key)) {
             return topUp(key, existing, amount);
         }
-        if (whitelistEnabled && !inWhitelist(key.getItemStack())) {
+        if (filterMode == CellFilterMode.WHITELIST && !inFilterList(key.getItemStack())) {
             return 0;
         }
         if (storage.size() >= Math.min(currentPerTypeLimit, getMaxUnits())) {

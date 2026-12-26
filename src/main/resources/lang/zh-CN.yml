@@ -617,12 +617,14 @@ messages:
       empty: "<error>没有匹配的物品"
     cell:
       button:
-        whitelist: "<warning>白名单"
+        whitelist: "<warning>黑白名单"
         per_unit_capacity: "<passive>  单格容量 · <white>{0}"
-        whitelist_count: "<passive>  白名单 · <white>{0}<passive> / <white>{1}"
-        whitelist_enabled: "<passive>  状态 · <success>● 已启用"
-        whitelist_disabled: "<passive>  状态 · <passive>○ 已禁用"
-        open_whitelist: "<passive>  点击管理白名单"
+        whitelist_count: "<passive>  列表 · <white>{0}<passive> / <white>{1}"
+        whitelist_enabled: "<passive>  状态 · <success>● 白名单（列表内物品可存入，已有物品可继续存入）"
+        whitelist_disabled: "<passive>  状态 · <passive>○ 已关闭（接收所有物品）"
+        blacklist_enabled: "<passive>  状态 · <error>● 黑名单（列表内新物品禁止存入，已有物品可继续存入）"
+        filter_toggle_hint: "<click_info>  点击切换：关闭 → 白名单 → 黑名单"
+        open_whitelist: "<passive>  点击管理黑白名单"
         setting_slot: "<passive>白名单物品"
         setting_slot_hint: "<passive>  手持物品点击此处添加"
         remove_item: "<error>  点击移除此物品"
@@ -647,7 +649,7 @@ messages:
         rename_hint: "<passive>  点击在聊天栏输入新名称"
       menu:
         title_view: "<gold>预览"
-        title_whitelist: "<gold>存储元件 · 白名单"
+        title_whitelist: "<gold>存储元件 · 黑白名单"
         opened_by_another: "<error>该元件正被其他玩家查看，请稍后再试"
         prev_page: "<aqua>上一页"
         first_page: "<passive>已是第一页"
@@ -665,7 +667,7 @@ messages:
         server_uuid: "<passive>  服务器 · <white>{0}"
         item_entry: "<white>  {0}<passive> · <white>{1}"
         and_more: "<passive>   ··· 还有 <white>{0}<passive> 项"
-      whitelist_limit: "<error>白名单种类达到单元上限 ({0})，请先升级元件解锁更多单元"
+      whitelist_limit: "<error>黑白名单物品数量已达上限 ({0})，请先移除部分物品"
       upgrade_maxed: "<error>该元件已达到最大单元数 ({0})"
       upgrade_no_material: "<error>该元件没有可用的升级材料"
       upgrade_missing: "<error>背包中缺少升级材料: {0}"
@@ -676,7 +678,7 @@ messages:
       rename_failed: "<error>重命名失败，请确保元件在你的背包中"
       rename_success: "<success>元件已重命名为: {0}"
       wrong_server: "<error>该元件属于其它服务器，无法使用"
-      whitelist_not_allowed: "<error>已使用的元件与装有物品的容器不能加入白名单"
+      whitelist_not_allowed: "<error>已使用的元件与装有物品的容器不能加入黑白名单"
       reserved_on: "<success>已为该物品保留单元：数量归零后该单元仍被占用，其它物品无法挤占"
       reserved_off: "<passive>已取消该物品的单元保留"
       void_excess_on: "<success>已对该单元开启满载清空：该类型已满时多余的将被销毁"
@@ -852,7 +854,7 @@ messages:
       output_full: "<error>输出槽已满，无法转移"
       no_matching_storage: "<passive>该元件容量没有对应量子储存等级"
       units_full: "<error>元件种类已满，先清理一部分"
-      whitelist_rejected: "<error>该物品不在该元件的白名单中"
+      whitelist_rejected: "<error>该物品被该元件的黑白名单禁止存入"
       item_capacity_full: "<error>该物品已达单格容量上限"
       upgrade_title: "<gold>元件升级"
       upgrade_units: "<passive>种类单元 <aqua>{0}<passive>/{1}"
@@ -1259,6 +1261,10 @@ icons:
       - "<passive>点击切换"
   cellnet-cell-toggle-off:
     name: "<passive>○ 白名单已禁用"
+    lore:
+      - "<passive>点击切换"
+  cellnet-cell-toggle-blacklist:
+    name: "<error>● 黑名单已启用"
     lore:
       - "<passive>点击切换"
   cellnet-cell-upgrade-max:

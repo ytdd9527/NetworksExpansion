@@ -241,6 +241,7 @@ public class Icon {
     public static final ItemStack CONVERTER_UPGRADE = of("cellnet-converter-upgrade", Material.NETHER_STAR);
     public static final ItemStack CELL_TOGGLE_ON = of("cellnet-cell-toggle-on", Material.GREEN_DYE);
     public static final ItemStack CELL_TOGGLE_OFF = of("cellnet-cell-toggle-off", Material.RED_DYE);
+    public static final ItemStack CELL_TOGGLE_BLACKLIST = of("cellnet-cell-toggle-blacklist", Material.BLACK_DYE);
     public static final ItemStack CELL_UPGRADE_MAX = of("cellnet-cell-upgrade-max", Material.BARRIER);
     public static final ItemStack PAGE_ARROW = of("cellnet-page-arrow", Material.ARROW);
     public static final ItemStack SEARCH_ICON = of("cellnet-search-icon", Material.SPYGLASS);

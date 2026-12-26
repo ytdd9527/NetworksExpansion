@@ -73,9 +73,17 @@ public final class BrowseUI {
     }
 
     public static void wirePager(@NotNull ChestMenu menu, int page, int totalPages, @NotNull IntConsumer goTo) {
-        menu.replaceExistingItem(PREV, pageButton(page > 0
+        wirePager(menu, page, totalPages, goTo, false);
+    }
+
+    public static void wirePager(@NotNull ChestMenu menu, int page, int totalPages, @NotNull IntConsumer goTo,
+                                 boolean showPageNumber) {
+        String pageText = showPageNumber
+            ? Lang.get().color(" <passive>" + (page + 1) + "/" + totalPages)
+            : "";
+        menu.replaceExistingItem(PREV, pageButton((page > 0
             ? Lang.getString(CellnetText.CELL_MENU_PREV_PAGE)
-            : Lang.getString(CellnetText.CELL_MENU_FIRST_PAGE)));
+            : Lang.getString(CellnetText.CELL_MENU_FIRST_PAGE)) + pageText));
         menu.addMenuClickHandler(PREV, (p, s, i, a) -> {
             if (page > 0) {
                 goTo.accept(page - 1);
@@ -83,9 +91,9 @@ public final class BrowseUI {
             return false;
         });
 
-        menu.replaceExistingItem(NEXT, pageButton(page < totalPages - 1
+        menu.replaceExistingItem(NEXT, pageButton((page < totalPages - 1
             ? Lang.getString(CellnetText.CELL_MENU_NEXT_PAGE)
-            : Lang.getString(CellnetText.CELL_MENU_LAST_PAGE)));
+            : Lang.getString(CellnetText.CELL_MENU_LAST_PAGE)) + pageText));
         menu.addMenuClickHandler(NEXT, (p, s, i, a) -> {
             if (page < totalPages - 1) {
                 goTo.accept(page + 1);

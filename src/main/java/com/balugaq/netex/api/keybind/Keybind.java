@@ -83,7 +83,7 @@ public interface Keybind extends Keyed, Comparable<Keybind> {
                 if (gridCache.getDisplayMode() == GridCache.DisplayMode.DISPLAY) {
                     gridCache.addPullItemHistory(clone);
                 }
-                
+
                 grid.updateDisplay(Screen.of(menu));
                 if (strategy == AmountHandleStrategy.ASK) {
                     player.sendMessage(Lang.getString("messages.completed-operation.grid.took_item_success"));
