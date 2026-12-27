@@ -9,6 +9,8 @@ body:
       value: |
         ## Welcome to the NetworksExpansion Issue Tracker
         You are reporting a bug in NetworksExpansion.
+        For any feedback or suggestions, please visit our [QQ Group](https://50l.cc/sf-qg).
+        Please read [this article](https://slimefun-wiki.guizhanss.cn/How-to-report-bugs) first to learn how to report bugs properly.
 
         <strong><i>You must fill out the fields marked with an asterisk (*)</i></strong>
 
@@ -19,8 +21,11 @@ body:
       description: Before reporting, you need to confirm
       options:
         - label: You are using the version downloaded from the [Guizhan Resources](https://resources.guizhanss.com/plugin/NetworksExpansion/versions)
+          required: true
         - label: You have verified the checksum of the downloaded file to ensure it is fully downloaded
+          required: true
         - label: You have not made any changes to the content of the downloaded file
+          required: true
         - label: You have searched the [list of known issues](https://github.com/ytdd9527/NetworksExpansion/issues) and have not found the same issue
           required: true
 
@@ -63,9 +68,9 @@ body:
     attributes:
       label: Server Log
       description: |
-        Please check if there are any errors in the server log, and if so, upload them to [https://paste.guizhanss.net/](https://paste.guizhanss.net/) and enter the link here.
+        Please check if there are any errors in the server log, and if so, upload them to [https://mclo.gs](https://mclo.gs) and enter the link here.
         **Do not paste the log directly here**
-      placeholder: https://paste.guizhanss.net/...
+      placeholder: https://mclo.gs/...
     validations:
       required: false
 
@@ -75,51 +80,21 @@ body:
       label: Error Report
       description: |
         If the server log mentions files in `/plugins/Slimefun/error-reports` (i.e., error reports)
-        Please upload them to [https://paste.guizhanss.net/](https://paste.guizhanss.net/) and enter the link here.
+        Please upload them to [https://mclo.gs](https://mclo.gs) and enter the link here.
         **Do not paste the error report directly here**
-      placeholder: https://paste.guizhanss.net/...
+      placeholder: https://mclo.gs/...
     validations:
       required: false
 
-  - type: dropdown
-    id: server-software
-    attributes:
-      label: Server Software
-      description: Please select the software your server is using
-      options:
-        - Paper
-        - Purpur
-        - Airplane
-        - Leaf
-        - Folia
-        - Other (please specify in the issue description)
-    validations:
-      required: true
-
-  - type: input
-    id: minecraft-version
-    attributes:
-      label: Minecraft Version
-      description: Please fill in the Minecraft version of your server
-    validations:
-      required: true
-
   - type: textarea
-    id: slimefun-version
+    id: environment
     attributes:
-      label: Slimefun Version
+      label: Environment Information
       description: |
-        Please fill in the Slimefun version
-        (e.g., v4.9-canary-08120db)
-        If you have administrative privileges, it is recommended to run the `/sf versions` command, take a screenshot, and upload all the output here.
-    validations:
-      required: true
-
-  - type: input
-    id: version-plugin
-    attributes:
-      label: Plugin Version
-      description: |
-        Please fill in the plugin version
+        Please run `/sf versions` in-game and paste or screenshot the **complete output** here.
+        If the command cannot be run, please manually provide the server software, server Minecraft version, Slimefun version, plugin version, and plugin list.
+        If the server's Minecraft version differs from the Minecraft version of the client used to connect, please mention it as well.
+      placeholder: |
+        (Paste the complete output of /sf versions here, or fill it in manually)
     validations:
       required: true
