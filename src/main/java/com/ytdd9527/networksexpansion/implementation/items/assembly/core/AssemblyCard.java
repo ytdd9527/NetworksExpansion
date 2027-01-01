@@ -95,8 +95,10 @@ public class AssemblyCard extends SpecialSlimefunItem implements NotPlaceable {
         if (grid == null) {
             return null;
         }
+        // 哈希基于存储的原始字符串重算：serializeAsBytes 往返不稳定，
+        // 若用解码后的物品重算指纹会与写入时不一致，导致卡片被判无效
         String recordedHash = PersistentDataAPI.getString(meta, Keys.ASSEMBLY_CARD_HASH);
-        if (recordedHash == null || !recordedHash.equals(fingerprint(ingredients, output, grid))) {
+        if (recordedHash == null || !recordedHash.equals(fingerprintFromStored(outputB64, raw, gridRaw))) {
             return null;
         }
         return new RecipeEntry(ingredients, output, grid);
@@ -118,10 +120,26 @@ public class AssemblyCard extends SpecialSlimefunItem implements NotPlaceable {
         if (cleanGrid == null) {
             return false;
         }
-        PersistentDataAPI.setString(meta, Keys.ASSEMBLY_CARD_OUTPUT, SerializeUtils.object2String(output));
-        PersistentDataAPI.setByteArray(meta, Keys.ASSEMBLY_CARD_INGREDIENTS, encodeIngredients(mergedInputs));
-        PersistentDataAPI.setByteArray(meta, ASSEMBLY_CARD_GRID, encodeGrid(cleanGrid));
-        PersistentDataAPI.setString(meta, Keys.ASSEMBLY_CARD_HASH, fingerprint(mergedInputs, output, cleanGrid));
+        // 序列化只做一次，哈希与存储共用同一份字符串：
+        // serializeAsBytes 往返不稳定，重复序列化会让哈希与存储内容脱钩
+        String outputB64 = SerializeUtils.object2String(output);
+        List<String> ingredientParts = new ArrayList<>(mergedInputs.size());
+        for (ItemStack ingredient : mergedInputs) {
+            ingredientParts.add(SerializeUtils.object2String(ingredient) + FIELD_SEPARATOR + ingredient.getAmount());
+        }
+        List<String> gridParts = new ArrayList<>(GRID_SLOTS);
+        for (ItemStack slot : cleanGrid) {
+            gridParts.add(slot == null || slot.getType().isAir() ? "" : SerializeUtils.object2String(slot));
+        }
+
+        PersistentDataAPI.setString(meta, Keys.ASSEMBLY_CARD_OUTPUT, outputB64);
+        PersistentDataAPI.setByteArray(
+                meta, Keys.ASSEMBLY_CARD_INGREDIENTS,
+                String.join(ENTRY_SEPARATOR, ingredientParts).getBytes(StandardCharsets.UTF_8));
+        PersistentDataAPI.setByteArray(
+                meta, ASSEMBLY_CARD_GRID,
+                String.join(ENTRY_SEPARATOR, gridParts).getBytes(StandardCharsets.UTF_8));
+        PersistentDataAPI.setString(meta, Keys.ASSEMBLY_CARD_HASH, fingerprintFromParts(outputB64, ingredientParts, gridParts));
 
         List<String> lore = buildLore(mergedInputs, output);
         meta.setLore(lore);
@@ -183,21 +201,6 @@ public class AssemblyCard extends SpecialSlimefunItem implements NotPlaceable {
     }
 
     @NotNull
-    private static byte[] encodeIngredients(@NotNull List<ItemStack> ingredients) {
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < ingredients.size(); i++) {
-            ItemStack ingredient = ingredients.get(i);
-            if (i > 0) {
-                builder.append(ENTRY_SEPARATOR);
-            }
-            builder.append(SerializeUtils.object2String(ingredient))
-                    .append(FIELD_SEPARATOR)
-                    .append(ingredient.getAmount());
-        }
-        return builder.toString().getBytes(StandardCharsets.UTF_8);
-    }
-
-    @NotNull
     private static List<ItemStack> decodeIngredients(@Nullable byte[] raw) {
         if (raw == null || raw.length == 0) {
             return List.of();
@@ -233,42 +236,39 @@ public class AssemblyCard extends SpecialSlimefunItem implements NotPlaceable {
         return result;
     }
 
+    /** 哈希直接基于存储字符串计算，写入与读取两侧完全同源，规避物品序列化往返后的字节漂移。 */
     @NotNull
-    private static String fingerprint(
-            @NotNull List<ItemStack> mergedInputs,
-            @NotNull ItemStack output,
-            @NotNull ItemStack @NotNull [] grid) {
-        List<String> parts = new ArrayList<>(mergedInputs.size());
-        for (ItemStack input : mergedInputs) {
-            parts.add(SerializeUtils.object2String(input) + FIELD_SEPARATOR + input.getAmount());
-        }
+    private static String fingerprintFromParts(
+            @NotNull String outputB64,
+            @NotNull List<String> ingredientParts,
+            @NotNull List<String> gridParts) {
+        List<String> parts = new ArrayList<>(ingredientParts);
         Collections.sort(parts);
-        StringBuilder builder = new StringBuilder(SerializeUtils.object2String(output));
+        StringBuilder builder = new StringBuilder(outputB64);
         for (String part : parts) {
             builder.append(ENTRY_SEPARATOR).append(part);
         }
-        for (int i = 0; i < grid.length && i < GRID_SLOTS; i++) {
-            ItemStack slot = grid[i];
+        for (int i = 0; i < gridParts.size() && i < GRID_SLOTS; i++) {
             builder.append(ENTRY_SEPARATOR)
                     .append(GRID_FIELD_PREFIX).append(i).append(FIELD_SEPARATOR)
-                    .append(slot == null || slot.getType().isAir() ? "" : SerializeUtils.object2String(slot));
+                    .append(gridParts.get(i));
         }
         return Integer.toHexString(CRC32Utils.compute(builder.toString()));
     }
 
     @NotNull
-    private static byte[] encodeGrid(@NotNull ItemStack @NotNull [] grid) {
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < GRID_SLOTS; i++) {
-            if (i > 0) {
-                builder.append(ENTRY_SEPARATOR);
-            }
-            ItemStack slot = grid[i];
-            if (slot != null && !slot.getType().isAir()) {
-                builder.append(SerializeUtils.object2String(slot));
+    private static String fingerprintFromStored(
+            @NotNull String outputB64,
+            @NotNull byte[] ingredientsRaw,
+            @NotNull byte[] gridRaw) {
+        List<String> ingredientParts = new ArrayList<>();
+        for (String part : new String(ingredientsRaw, StandardCharsets.UTF_8).split(ENTRY_SEPARATOR, -1)) {
+            if (!part.isEmpty()) {
+                ingredientParts.add(part);
             }
         }
-        return builder.toString().getBytes(StandardCharsets.UTF_8);
+        List<String> gridParts = List.of(new String(gridRaw, StandardCharsets.UTF_8).split(ENTRY_SEPARATOR, -1));
+        return fingerprintFromParts(outputB64, ingredientParts, gridParts);
     }
 
     @Nullable

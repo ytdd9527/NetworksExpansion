@@ -1,6 +1,7 @@
 package com.ytdd9527.networksexpansion.implementation;
 
 import com.balugaq.netex.api.enums.StorageUnitType;
+import com.balugaq.netex.integrations.logitech.LinkerGrid;
 import com.ytdd9527.networksexpansion.api.cell.VoidCell;
 import com.ytdd9527.networksexpansion.core.items.AuthorHead;
 import com.ytdd9527.networksexpansion.core.items.Blueprint;
@@ -1469,6 +1470,13 @@ public class ExpansionItems {
         ExpansionItemStacks.HANGING_GRID_NEW_STYLE,
         ExpansionWorkbench.TYPE,
         ExpansionRecipes.HANGING_GRID_NEW_STYLE);
+
+    // 方块本体在正常加载流程注册，与逻辑工艺解耦（issue #488）
+    public static final LinkerGrid LINKER_GRID = new LinkerGrid(
+        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
+        ExpansionItemStacks.LINKER_GRID,
+        ExpansionWorkbench.TYPE,
+        ExpansionRecipes.LINKER_GRID);
 
     public static final WhitelistedTransferGrabber WHITELISTED_TRANSFER_GRABBER = new WhitelistedTransferGrabber(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
