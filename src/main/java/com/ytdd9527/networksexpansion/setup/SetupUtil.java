@@ -147,6 +147,7 @@ public class SetupUtil {
             ExpansionItems.ITEM_FLOW_VIEWER.registerThis(),
             ExpansionItems.SWITCHING_MONITOR.registerThis(),
             ExpansionItems.HANGING_GRID_NEW_STYLE.registerThis(),
+            ExpansionItems.LINKER_GRID.registerThis(),
             ExpansionItems.SMART_NETWORK_CRAFTING_GRID_NEW_STYLE.registerThis(),
             ExpansionItems.ITEM_DIFFERENTER.registerThis(),
             ExpansionItems.STORAGE_CARD_CONVERTER.registerThis(),

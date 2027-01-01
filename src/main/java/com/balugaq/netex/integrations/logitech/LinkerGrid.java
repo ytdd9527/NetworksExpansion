@@ -91,9 +91,10 @@ public class LinkerGrid extends NetworkObject {
     private static final String BS_GRID_SORT = "GridSort";
     private static final int TARGET_SWITCH_SLOT = 8;
     private final @NotNull IntRangeSetting tickRate;
-    private final ItemStack HyperLinkStack, QuantumLinkStack;
+    private volatile ItemStack HyperLinkStack, QuantumLinkStack;
     private static final Class<?> hyperLinkClass, storageLinkClass;
-    public static boolean initialized = false;
+    /** 仅在检测到 LogiTech 插件启动后才置位（由 LogitechIntegration 调 markInitialized），玩家操作据此放行。 */
+    public static volatile boolean initialized = false;
     static {
         hyperLinkClass = ReflectionUtil.getClass(
             "me.matl114.logitech.core.Cargo.Links.HyperLink",
@@ -103,13 +104,34 @@ public class LinkerGrid extends NetworkObject {
             "me.matl114.logitech.core.Cargo.Links.StorageLink",
             "me.matl114.logitech.SlimefunItem.Cargo.Links.StorageLink"
         );
+    }
 
-        initialized = hyperLinkClass != null && storageLinkClass != null;
+    public static void markInitialized() {
+        initialized = true;
+    }
+
+    private ItemStack hyperLinkStack() {
+        if (HyperLinkStack == null) {
+            SlimefunItem sf = SlimefunItem.getById("LOGITECH_HYPER_LINK");
+            if (sf != null) {
+                HyperLinkStack = sf.getItem();
+            }
+        }
+        return HyperLinkStack;
+    }
+
+    private ItemStack quantumLinkStack() {
+        if (QuantumLinkStack == null) {
+            SlimefunItem sf = SlimefunItem.getById("LOGITECH_QUANTUM_LINK");
+            if (sf != null) {
+                QuantumLinkStack = sf.getItem();
+            }
+        }
+        return QuantumLinkStack;
     }
 
     public LinkerGrid(
-        @NotNull ItemGroup itemGroup,
-        @NotNull SlimefunItemStack item,
+        @NotNull ItemGroup itemGroup,        @NotNull SlimefunItemStack item,
         @NotNull RecipeType recipeType,
         ItemStack @NotNull [] recipe) {
         super(itemGroup, item, recipeType, recipe, NodeType.FLOW_VIEWER);
@@ -158,9 +180,6 @@ public class LinkerGrid extends NetworkObject {
                 }
             }
         });
-
-        HyperLinkStack = SlimefunItem.getById("LOGITECH_HYPER_LINK").getItem();
-        QuantumLinkStack = SlimefunItem.getById("LOGITECH_QUANTUM_LINK").getItem();
     }
 
     public static @NotNull String serializeIcon(@NotNull ItemStack itemStack) {
@@ -499,9 +518,9 @@ public class LinkerGrid extends NetworkObject {
 
     public ItemStack getLink(Location location) {
         if (getLinkerType(location) == LinkerType.HyperLink) {
-            return HyperLinkStack;
+            return hyperLinkStack();
         } else {
-            return QuantumLinkStack;
+            return quantumLinkStack();
         }
     }
 

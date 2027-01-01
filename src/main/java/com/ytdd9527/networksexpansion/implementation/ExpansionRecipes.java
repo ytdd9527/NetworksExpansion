@@ -912,6 +912,13 @@ public class ExpansionRecipes {
         NETWORK_BRIDGE.getItem(), ExpansionItemStacks.NETWORK_GRID_NEW_STYLE, NETWORK_BRIDGE.getItem()
     };
 
+    // 只用网络拓展自身物品，避免依赖逻辑工艺的注册时机（issue #488）
+    public static final ItemStack[] LINKER_GRID = new ItemStack[]{
+        NETWORK_BRIDGE.getItem(), ExpansionItemStacks.NETWORK_GRID_NEW_STYLE, NETWORK_BRIDGE.getItem(),
+        ExpansionItemStacks.AUTHOR_TINALNESS, ExpansionItemStacks.HANGING_GRID_NEW_STYLE, ExpansionItemStacks.AUTHOR_TINALNESS,
+        NETWORK_BRIDGE.getItem(), ExpansionItemStacks.NETWORK_GRID_NEW_STYLE, NETWORK_BRIDGE.getItem()
+    };
+
     public static final ItemStack[] WHITELISTED_TRANSFER_GRABBER = new ItemStack[]{
         OPTIC_STAR.getItem(), NETWORK_PUSHER.getItem(), OPTIC_STAR.getItem(),
         NETWORK_PUSHER.getItem(), NETWORK_GRABBER.getItem(), NETWORK_PUSHER.getItem(),
