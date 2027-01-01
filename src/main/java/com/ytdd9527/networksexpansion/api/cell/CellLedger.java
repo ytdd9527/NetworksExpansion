@@ -291,6 +291,10 @@ public class CellLedger {
             }
             return existing < perTypeLimit;
         }
+        // 已锁定条目不受黑白名单限制（探针与 pushItemLong 的放行次序保持一致）
+        if (reservedUnits.contains(key)) {
+            return true;
+        }
         if (filterMode == CellFilterMode.WHITELIST && !inFilterList(key.getItemStack())) {
             return false;
         }
